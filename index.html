@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Qirsh: Student Expense Tracker</title>
+<meta name="description" content="Qirsh is a small expense tracker for students. Log spending, set a monthly budget, search old entries and see where the money went.">
+<style>
+  :root{
+    --paper:#f6f2e9; --card:#fffdf7; --ink:#1e2a24; --muted:#68736c;
+    --green:#14684c; --green-dark:#0d4d37; --amber:#c2701a; --red:#b23a2e;
+    --line:#e3dccb; --soft:#efe9da;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Georgia,'Times New Roman',serif;background:var(--paper);color:var(--ink);line-height:1.5}
+  button,input,select{font:inherit}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px 56px}
+
+  header{border-bottom:2px solid var(--ink);padding:26px 0 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
+  .brand{display:flex;align-items:center;gap:14px}
+  .coin{width:52px;height:52px;border-radius:50%;background:var(--green);color:#f6f2e9;display:grid;place-items:center;font-size:26px;border:3px double #f6f2e9;flex:none}
+  h1{font-size:34px;letter-spacing:.5px;line-height:1}
+  h1 small{display:block;font-size:14px;font-weight:normal;color:var(--muted);margin-top:5px;letter-spacing:0}
+  .head-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{background:var(--green);color:#fff;border:1px solid var(--green);padding:9px 16px;border-radius:6px;cursor:pointer;font-size:15px}
+  .btn:hover{background:var(--green-dark)}
+  .btn.ghost{background:transparent;color:var(--ink);border-color:var(--ink)}
+  .btn.ghost:hover{background:var(--soft)}
+  .btn.small{padding:5px 11px;font-size:14px}
+  .btn.danger{background:transparent;color:var(--red);border-color:var(--red)}
+  .btn.danger:hover{background:#f7e6e2}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}
+  .stat{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--green);border-radius:8px;padding:16px 18px}
+  .stat .label{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .stat .value{font-size:30px;margin-top:4px}
+  .stat .sub{font-size:14px;color:var(--muted)}
+  .bar{height:8px;background:var(--soft);border-radius:99px;margin-top:10px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .3s}
+  .bar i.over{background:var(--red)}
+
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px}
+  .panel h2{font-size:20px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+  label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
+  label:first-of-type{margin-top:0}
+  input,select{width:100%;padding:10px 12px;border:1px solid #cfc7b2;border-radius:6px;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:2px solid var(--green);outline-offset:1px;border-color:var(--green)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  form .btn{width:100%;margin-top:18px;padding:12px}
+  .cancel-edit{display:none;width:100%;margin-top:8px;background:none;border:none;color:var(--red);cursor:pointer;text-decoration:underline}
+  .hint{font-size:13px;color:var(--muted);margin-top:12px}
+  .budget-row{display:flex;gap:8px;margin-top:6px}
+  .budget-row input{flex:1}
+  .side-block{margin-top:20px}
+
+  .cat-row{display:grid;grid-template-columns:110px 1fr 86px;gap:10px;align-items:center;margin:9px 0;font-size:15px}
+  .cat-row .track{height:14px;background:var(--soft);border-radius:3px;overflow:hidden}
+  .cat-row .fill{height:100%}
+  .cat-row .amt{text-align:right;font-variant-numeric:tabular-nums}
+  .week{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:8px;border-bottom:1px solid var(--line);padding-bottom:0}
+  .day{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px}
+  .day .col{width:100%;max-width:38px;background:var(--amber);border-radius:3px 3px 0 0;min-height:2px}
+  .day span{font-size:12px;color:var(--muted)}
+  .day b{font-size:12px;font-weight:normal;color:var(--muted)}
+
+  .toolbar{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;margin-bottom:6px}
+  .count{font-size:14px;color:var(--muted);margin:10px 0}
+  table{width:100%;border-collapse:collapse}
+  th{text-align:left;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:10px 8px;border-bottom:2px solid var(--ink)}
+  td{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  td.amt,th.amt{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .desc{font-weight:bold}
+  .meta{font-size:13px;color:var(--muted)}
+  .tag{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;color:#fff;white-space:nowrap}
+  .acts{white-space:nowrap;text-align:right}
+  .acts button{background:none;border:none;cursor:pointer;font-size:14px;padding:4px 6px;color:var(--green);text-decoration:underline}
+  .acts button.del{color:var(--red)}
+  .empty{text-align:center;padding:42px 16px;color:var(--muted)}
+  .empty p{font-size:18px;color:var(--ink);margin-bottom:6px}
+  .list-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:16px;font-size:15px}
+  .list-foot b{font-variant-numeric:tabular-nums}
+
+  #toast{visibility:hidden;position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:var(--ink);color:#f6f2e9;padding:12px 22px;border-radius:6px;transition:transform .25s;z-index:10;max-width:90vw;text-align:center}
+  #toast.show{visibility:visible;transform:translate(-50%,0)}
+  footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+
+  @media (max-width:900px){
+    .stats{grid-template-columns:1fr 1fr}
+    .grid{grid-template-columns:1fr}
+    .toolbar{grid-template-columns:1fr 1fr}
+  }
+  @media (max-width:560px){
+    h1{font-size:28px}
+    .stats{grid-template-columns:1fr}
+    .toolbar{grid-template-columns:1fr}
+    .row2{grid-template-columns:1fr}
+    th.hide,td.hide{display:none}
+    .cat-row{grid-template-columns:86px 1fr 76px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="coin" aria-hidden="true">ق</div>
+      <h1>Qirsh <small>Where did this month's money go?</small></h1>
+    </div>
+    <div class="head-actions">
+      <button class="btn ghost" id="exportBtn" type="button">Export CSV</button>
+      <button class="btn ghost" id="sampleBtn" type="button">Load sample data</button>
+      <button class="btn danger" id="clearBtn" type="button">Clear all</button>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="Summary">
+    <div class="stat">
+      <div class="label" id="totalLabel">Spent this month</div>
+      <div class="value" id="totalSpent">0 EGP</div>
+      <div class="sub" id="totalCount">0 entries</div>
+    </div>
+    <div class="stat">
+      <div class="label">Daily average</div>
+      <div class="value" id="dailyAvg">0 EGP</div>
+      <div class="sub">across the days so far</div>
+    </div>
+    <div class="stat">
+      <div class="label">Biggest category</div>
+      <div class="value" id="topCat">-</div>
+      <div class="sub" id="topCatAmt">nothing logged yet</div>
+    </div>
+    <div class="stat">
+      <div class="label">Monthly budget</div>
+      <div class="value" id="budgetLeft">-</div>
+      <div class="sub" id="budgetSub">set a budget below</div>
+      <div class="bar"><i id="budgetBar" style="width:0%"></i></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div>
+      <section class="panel">
+        <h2 id="formTitle">Add an expense</h2>
+        <form id="expenseForm">
+          <label for="desc">What was it?</label>
+          <input id="desc" type="text" placeholder="e.g. Metro card top-up" maxlength="80" required>
+          <div class="row2">
+            <div>
+              <label for="amount">Amount (EGP)</label>
+              <input id="amount" type="number" min="0.5" step="0.5" placeholder="50" required>
+            </div>
+            <div>
+              <label for="date">Date</label>
+              <input id="date" type="date" required>
+            </div>
+          </div>
+          <div class="row2">
+            <div>
+              <label for="category">Category</label>
+              <select id="category"></select>
+            </div>
+            <div>
+              <label for="method">Paid with</label>
+              <select id="method">
+                <option>Cash</option><option>Card</option><option>Wallet app</option><option>Transfer</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn" id="submitBtn" type="submit">Add expense</button>
+          <button class="cancel-edit" id="cancelEdit" type="button">Cancel editing</button>
+        </form>
+        <p class="hint">Entries are saved in your browser (localStorage), so they are still here when you come back. Press <b>/</b> to jump to search.</p>
+      </section>
+
+      <section class="panel side-block">
+        <h2>Monthly budget</h2>
+        <label for="budgetInput">Budget for the month (EGP)</label>
+        <div class="budget-row">
+          <input id="budgetInput" type="number" min="0" step="50" placeholder="3000">
+          <button class="btn small" id="budgetBtn" type="button">Save</button>
+        </div>
+        <p class="hint" id="budgetHint">No budget set yet.</p>
+      </section>
+
+      <section class="panel side-block">
+        <h2>Last 7 days</h2>
+        <div class="week" id="weekChart"></div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel">
+        <h2>Spending by category</h2>
+        <div id="catChart"><p class="hint">Nothing to show yet.</p></div>
+      </section>
+
+      <section class="panel side-block">
+        <h2>Entries</h2>
+        <div class="toolbar">
+          <input id="search" type="search" placeholder="Search entries…  ( / )" aria-label="Search entries">
+          <select id="filterCat" aria-label="Filter by category"><option value="">All categories</option></select>
+          <select id="filterMonth" aria-label="Filter by month"></select>
+          <select id="sortBy" aria-label="Sort entries">
+            <option value="date-desc">Newest first</option>
+            <option value="date-asc">Oldest first</option>
+            <option value="amount-desc">Amount: high to low</option>
+            <option value="amount-asc">Amount: low to high</option>
+          </select>
+        </div>
+        <p class="count" id="countLine"></p>
+        <div id="listWrap"></div>
+        <div class="list-foot">
+          <span>Shown total: <b id="shownTotal">0 EGP</b></span>
+          <span id="avgLine"></span>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span>Qirsh, a student expense tracker built with plain HTML, CSS and JavaScript.</span>
+    <span>Your data never leaves this browser.</span>
+  </footer>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+  var CATEGORIES = [
+    {name:"Food", color:"#c2701a"},
+    {name:"Transport", color:"#14684c"},
+    {name:"Study", color:"#31597f"},
+    {name:"Bills", color:"#7a4a7e"},
+    {name:"Health", color:"#b23a2e"},
+    {name:"Fun", color:"#a03d63"},
+    {name:"Shopping", color:"#5d6b2f"},
+    {name:"Other", color:"#68736c"}
+  ];
+  var LS_EXP = "qirsh.expenses.v1", LS_BUDGET = "qirsh.budget.v1";
+  var expenses = [], budget = 0, editingId = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var els = {
+    form:$("expenseForm"), desc:$("desc"), amount:$("amount"), date:$("date"),
+    category:$("category"), method:$("method"), submitBtn:$("submitBtn"),
+    formTitle:$("formTitle"), cancelEdit:$("cancelEdit"),
+    search:$("search"), filterCat:$("filterCat"), filterMonth:$("filterMonth"), sortBy:$("sortBy"),
+    listWrap:$("listWrap"), countLine:$("countLine"), shownTotal:$("shownTotal"), avgLine:$("avgLine"),
+    totalSpent:$("totalSpent"), totalCount:$("totalCount"), totalLabel:$("totalLabel"),
+    dailyAvg:$("dailyAvg"), topCat:$("topCat"), topCatAmt:$("topCatAmt"),
+    budgetLeft:$("budgetLeft"), budgetSub:$("budgetSub"), budgetBar:$("budgetBar"),
+    budgetInput:$("budgetInput"), budgetHint:$("budgetHint"),
+    catChart:$("catChart"), weekChart:$("weekChart"), toast:$("toast")
+  };
+
+  function esc(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function money(n){
+    return (Math.round(n*100)/100).toLocaleString("en-EG",{maximumFractionDigits:2}) + " EGP";
+  }
+  function catColor(name){
+    for (var i=0;i<CATEGORIES.length;i++) if (CATEGORIES[i].name===name) return CATEGORIES[i].color;
+    return "#68736c";
+  }
+  function todayStr(d){
+    d = d || new Date();
+    var m = String(d.getMonth()+1).padStart(2,"0"), day = String(d.getDate()).padStart(2,"0");
+    return d.getFullYear()+"-"+m+"-"+day;
+  }
+  function monthKey(dateStr){ return dateStr.slice(0,7); }
+  function monthName(key){
+    var p = key.split("-");
+    return new Date(+p[0], +p[1]-1, 1).toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  }
+  function prettyDate(dateStr){
+    var p = dateStr.split("-");
+    return new Date(+p[0], +p[1]-1, +p[2]).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+  }
+  var toastTimer = null;
+  function toast(msg){
+    els.toast.textContent = msg;
+    els.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ els.toast.classList.remove("show"); }, 2600);
+  }
+
+  function save(){
+    localStorage.setItem(LS_EXP, JSON.stringify(expenses));
+    localStorage.setItem(LS_BUDGET, String(budget));
+  }
+  function load(){
+    try { expenses = JSON.parse(localStorage.getItem(LS_EXP)) || []; } catch(e){ expenses = []; }
+    budget = parseFloat(localStorage.getItem(LS_BUDGET)) || 0;
+    if (!Array.isArray(expenses)) expenses = [];
+  }
+
+  function sampleData(){
+    var rows = [
+      [0,"Metro card top-up",100,"Transport","Card"],
+      [0,"Falafel sandwich and tea",45,"Food","Cash"],
+      [1,"Printed lecture notes, 40 pages",80,"Study","Cash"],
+      [1,"Groceries from the market",320,"Food","Cash"],
+      [2,"Mobile recharge",150,"Bills","Wallet app"],
+      [3,"Coffee with friends after lectures",120,"Fun","Cash"],
+      [4,"Bus fare to campus",30,"Transport","Cash"],
+      [5,"New notebook and pens",95,"Study","Card"],
+      [6,"Pharmacy, vitamins",210,"Health","Card"],
+      [8,"Lunch, koshary",70,"Food","Cash"],
+      [10,"Internet bill share",250,"Bills","Transfer"],
+      [12,"T-shirt on sale",399,"Shopping","Card"],
+      [15,"Cinema ticket",180,"Fun","Wallet app"],
+      [20,"Textbook, second hand",450,"Study","Cash"]
+    ];
+    return rows.map(function(r,i){
+      var d = new Date(); d.setDate(d.getDate()-r[0]);
+      return {id:"s"+Date.now()+"-"+i, desc:r[1], amount:r[2], category:r[3], method:r[4], date:todayStr(d)};
+    });
+  }
+
+  function fillCategorySelects(){
+    els.category.innerHTML = CATEGORIES.map(function(c){
+      return '<option value="'+esc(c.name)+'">'+esc(c.name)+"</option>";
+    }).join("");
+    els.filterCat.innerHTML = '<option value="">All categories</option>' + CATEGORIES.map(function(c){
+      return '<option value="'+esc(c.name)+'">'+esc(c.name)+"</option>";
+    }).join("");
+  }
+
+  function fillMonthFilter(keep){
+    var months = {};
+    expenses.forEach(function(e){ months[monthKey(e.date)] = true; });
+    months[monthKey(todayStr())] = true;
+    var keys = Object.keys(months).sort().reverse();
+    var current = (keep && els.filterMonth.options.length) ? els.filterMonth.value : monthKey(todayStr());
+    els.filterMonth.innerHTML = '<option value="">All time</option>' + keys.map(function(k){
+      return '<option value="'+k+'">'+esc(monthName(k))+"</option>";
+    }).join("");
+    els.filterMonth.value = keys.indexOf(current) >= 0 || current === "" ? current : monthKey(todayStr());
+  }
+
+  function filtered(){
+    var q = els.search.value.trim().toLowerCase();
+    var cat = els.filterCat.value, month = els.filterMonth.value;
+    var list = expenses.filter(function(e){
+      if (cat && e.category !== cat) return false;
+      if (month && monthKey(e.date) !== month) return false;
+      if (q && (e.desc+" "+e.category+" "+e.method).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    var sort = els.sortBy.value;
+    list.sort(function(a,b){
+      if (sort==="date-asc") return a.date < b.date ? -1 : 1;
+      if (sort==="amount-desc") return b.amount - a.amount;
+      if (sort==="amount-asc") return a.amount - b.amount;
+      return a.date > b.date ? -1 : 1;
+    });
+    return list;
+  }
+
+  function renderStats(list){
+    var month = els.filterMonth.value;
+    var total = list.reduce(function(s,e){ return s+e.amount; },0);
+    els.totalLabel.textContent = month ? "Spent in " + monthName(month) : "Spent, all time";
+    els.totalSpent.textContent = money(total);
+    els.totalCount.textContent = list.length + (list.length===1 ? " entry" : " entries") +
+      (els.search.value.trim() || els.filterCat.value ? " matching your filters" : "");
+
+    var days;
+    if (month === monthKey(todayStr())) days = new Date().getDate();
+    else if (month) { var p=month.split("-"); days = new Date(+p[0], +p[1], 0).getDate(); }
+    else {
+      var dates = list.map(function(e){ return e.date; }).sort();
+      days = dates.length ? Math.max(1, Math.round((new Date(dates[dates.length-1]) - new Date(dates[0]))/86400000)+1) : 1;
+    }
+    els.dailyAvg.textContent = money(list.length ? total/days : 0);
+
+    var byCat = {};
+    list.forEach(function(e){ byCat[e.category] = (byCat[e.category]||0) + e.amount; });
+    var names = Object.keys(byCat).sort(function(a,b){ return byCat[b]-byCat[a]; });
+    if (names.length){
+      els.topCat.textContent = names[0];
+      els.topCatAmt.textContent = money(byCat[names[0]]) + " (" + Math.round(byCat[names[0]]/total*100) + "% of the total)";
+    } else {
+      els.topCat.textContent = "-";
+      els.topCatAmt.textContent = "nothing logged yet";
+    }
+
+    if (budget > 0){
+      var left = budget - total;
+      els.budgetLeft.textContent = money(Math.abs(left)) + (left < 0 ? " over" : " left");
+      els.budgetSub.textContent = "of " + money(budget) + " for the month";
+      var pct = Math.min(100, total/budget*100);
+      els.budgetBar.style.width = pct + "%";
+      els.budgetBar.className = left < 0 ? "over" : "";
+      els.budgetHint.textContent = "Budget is " + money(budget) + ". You have used " + Math.round(total/budget*100) + "% of it in the period shown.";
+    } else {
+      els.budgetLeft.textContent = "-";
+      els.budgetSub.textContent = "set a budget below";
+      els.budgetBar.style.width = "0%";
+      els.budgetHint.textContent = "No budget set yet.";
+    }
+
+    if (!names.length){
+      els.catChart.innerHTML = '<p class="hint">Nothing to show for this period.</p>';
+    } else {
+      var max = byCat[names[0]];
+      els.catChart.innerHTML = names.map(function(n){
+        return '<div class="cat-row"><span>'+esc(n)+'</span>' +
+          '<span class="track"><span class="fill" style="display:block;width:'+(byCat[n]/max*100)+'%;background:'+catColor(n)+'"></span></span>' +
+          '<span class="amt">'+money(byCat[n])+"</span></div>";
+      }).join("");
+    }
+
+    var week = [], maxDay = 0;
+    for (var i=6;i>=0;i--){
+      var d = new Date(); d.setDate(d.getDate()-i);
+      var key = todayStr(d);
+      var sum = expenses.reduce(function(s,e){ return e.date===key ? s+e.amount : s; },0);
+      week.push({label:d.toLocaleDateString("en-GB",{weekday:"short"}), sum:sum});
+      if (sum>maxDay) maxDay = sum;
+    }
+    els.weekChart.innerHTML = week.map(function(w){
+      var h = maxDay ? Math.max(2, w.sum/maxDay*72) : 2;
+      return '<div class="day"><b>'+(w.sum ? Math.round(w.sum) : "")+'</b>' +
+        '<div class="col" style="height:'+h+'px"></div><span>'+w.label+"</span></div>";
+    }).join("");
+  }
+
+  function renderList(list){
+    var total = list.reduce(function(s,e){ return s+e.amount; },0);
+    els.countLine.textContent = expenses.length === 0
+      ? "No entries yet."
+      : "Showing " + list.length + " of " + expenses.length + " entries.";
+    els.shownTotal.textContent = money(total);
+    els.avgLine.innerHTML = list.length
+      ? "Average entry: <b>" + money(total/list.length) + "</b>" : "";
+
+    if (!list.length){
+      els.listWrap.innerHTML = '<div class="empty"><p>' +
+        (expenses.length ? "Nothing matches those filters." : "Your ledger is empty.") + "</p>" +
+        (expenses.length ? "Try a different search, or clear the category filter."
+                         : "Add your first expense on the left, or load the sample data to look around.") +
+        "</div>";
+      return;
+    }
+    var rows = list.map(function(e){
+      return "<tr>" +
+        '<td><span class="desc">'+esc(e.desc)+'</span><div class="meta">'+prettyDate(e.date)+" · "+esc(e.method)+"</div></td>" +
+        '<td class="hide"><span class="tag" style="background:'+catColor(e.category)+'">'+esc(e.category)+"</span></td>" +
+        '<td class="amt">'+money(e.amount)+"</td>" +
+        '<td class="acts"><button type="button" data-edit="'+esc(e.id)+'">Edit</button>' +
+        '<button type="button" class="del" data-del="'+esc(e.id)+'">Delete</button></td></tr>';
+    }).join("");
+    els.listWrap.innerHTML = "<table><thead><tr><th>Entry</th><th class=\"hide\">Category</th>" +
+      '<th class="amt">Amount</th><th></th></tr></thead><tbody>' + rows + "</tbody></table>";
+  }
+
+  function render(){
+    fillMonthFilter(true);
+    var list = filtered();
+    renderStats(list);
+    renderList(list);
+  }
+
+  function resetForm(){
+    editingId = null;
+    els.form.reset();
+    els.date.value = todayStr();
+    els.formTitle.textContent = "Add an expense";
+    els.submitBtn.textContent = "Add expense";
+    els.cancelEdit.style.display = "none";
+  }
+
+  els.form.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var amount = parseFloat(els.amount.value);
+    var desc = els.desc.value.trim();
+    if (!desc || !(amount > 0) || !els.date.value){
+      toast("Fill in what it was, a positive amount, and the date.");
+      return;
+    }
+    if (editingId){
+      expenses = expenses.map(function(e){
+        if (e.id !== editingId) return e;
+        return {id:e.id, desc:desc, amount:amount, date:els.date.value,
+                category:els.category.value, method:els.method.value};
+      });
+      toast("Entry updated.");
+    } else {
+      expenses.push({id:"e"+Date.now()+"-"+Math.floor(Math.random()*9999), desc:desc, amount:amount,
+                     date:els.date.value, category:els.category.value, method:els.method.value});
+      toast("Added " + money(amount) + " for " + desc + ".");
+    }
+    save(); resetForm(); render();
+    els.desc.focus();
+  });
+
+  els.listWrap.addEventListener("click", function(ev){
+    var editId = ev.target.getAttribute("data-edit");
+    var delId = ev.target.getAttribute("data-del");
+    if (editId){
+      var e = expenses.filter(function(x){ return x.id===editId; })[0];
+      if (!e) return;
+      editingId = e.id;
+      els.desc.value = e.desc; els.amount.value = e.amount; els.date.value = e.date;
+      els.category.value = e.category; els.method.value = e.method;
+      els.formTitle.textContent = "Edit expense";
+      els.submitBtn.textContent = "Save changes";
+      els.cancelEdit.style.display = "block";
+      els.desc.focus();
+      window.scrollTo({top:0, behavior:"smooth"});
+    }
+    if (delId){
+      var gone = expenses.filter(function(x){ return x.id===delId; })[0];
+      expenses = expenses.filter(function(x){ return x.id!==delId; });
+      if (editingId === delId) resetForm();
+      save(); render();
+      toast(gone ? "Deleted \"" + gone.desc + "\"." : "Entry deleted.");
+    }
+  });
+
+  els.cancelEdit.addEventListener("click", resetForm);
+  // Search re-renders on "input" only. Listening to "change" too would rebuild
+  // the list when the search box loses focus, eating the click that caused it.
+  els.search.addEventListener("input", render);
+  els.filterCat.addEventListener("change", render);
+  els.filterMonth.addEventListener("change", render);
+  els.sortBy.addEventListener("change", render);
+
+  $("budgetBtn").addEventListener("click", function(){
+    var v = parseFloat(els.budgetInput.value);
+    if (!(v >= 0) || els.budgetInput.value === ""){
+      toast("Type a budget amount first, for example 3000.");
+      return;
+    }
+    budget = v; save(); render();
+    toast(v > 0 ? "Monthly budget set to " + money(v) + "." : "Budget removed.");
+  });
+
+  $("sampleBtn").addEventListener("click", function(){
+    expenses = sampleData();
+    if (!budget) budget = 3000;
+    els.budgetInput.value = budget || "";
+    els.search.value = ""; els.filterCat.value = "";
+    save(); resetForm(); render();
+    toast("Sample data loaded. Clear it whenever you are ready for your own numbers.");
+  });
+
+  $("clearBtn").addEventListener("click", function(){
+    if (!expenses.length){ toast("There is nothing to clear."); return; }
+    if (!confirm("Delete all " + expenses.length + " entries? This cannot be undone.")) return;
+    expenses = []; save(); resetForm(); render();
+    toast("All entries deleted.");
+  });
+
+  $("exportBtn").addEventListener("click", function(){
+    var list = filtered();
+    if (!list.length){ toast("Nothing to export with the current filters."); return; }
+    var lines = ["Date,Description,Category,Paid with,Amount (EGP)"];
+    list.forEach(function(e){
+      lines.push([e.date, '"'+e.desc.replace(/"/g,'""')+'"', e.category, e.method, e.amount].join(","));
+    });
+    var blob = new Blob([lines.join("\n")], {type:"text/csv"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "qirsh-expenses.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 500);
+    toast("Exported " + list.length + " entries to CSV.");
+  });
+
+  document.addEventListener("keydown", function(ev){
+    var tag = (ev.target.tagName || "").toLowerCase();
+    if (ev.key === "/" && tag !== "input" && tag !== "select" && tag !== "textarea"){
+      ev.preventDefault(); els.search.focus();
+    }
+  });
+
+  // First visit: seed a little sample data so the page is not blank.
+  var firstVisit = localStorage.getItem(LS_EXP) === null;
+  load();
+  if (firstVisit){
+    expenses = sampleData();
+    budget = 3000;
+    save();
+  }
+  fillCategorySelects();
+  els.budgetInput.value = budget || "";
+  resetForm();
+  render();
+})();
+</script>
+</body>
+</html>
